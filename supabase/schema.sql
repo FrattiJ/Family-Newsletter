@@ -54,3 +54,22 @@ alter table public.articles enable row level security;
 insert into storage.buckets (id, name, public)
 values ('article-photos', 'article-photos', false)
 on conflict (id) do nothing;
+
+-- Likes. One row per person per story, so nobody can like the same story
+-- twice and taking a like back is a plain delete. The name is the identity,
+-- the same way a story is signed with a name from the family list.
+create table if not exists public.article_likes (
+  article_id  uuid not null references public.articles (id) on delete cascade,
+  member_name text not null,
+  created_at  timestamptz not null default now(),
+  primary key (article_id, member_name)
+);
+
+-- Likes are read for the whole newsletter at once, oldest first, so the
+-- names under a story stay in the order people tapped.
+create index if not exists article_likes_by_article
+  on public.article_likes (article_id, created_at);
+
+-- Locked down like the articles table: only the server, holding the service
+-- role key, can read or write it. Nothing in a browser reaches this data.
+alter table public.article_likes enable row level security;

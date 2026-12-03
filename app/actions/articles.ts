@@ -141,3 +141,38 @@ export async function removeArticle(
     };
   }
 }
+
+export type LikeState = { names: string[] } | { error: string };
+
+/**
+ * Records that somebody liked a story, or takes their like back off it.
+ * Only family members can like, and only under their own name: the name
+ * comes from the login, never from the browser.
+ */
+export async function setArticleLike(
+  articleId: string,
+  liked: boolean,
+): Promise<LikeState> {
+  try {
+    const session = await requireFamilyMember();
+
+    const article = await store().getArticle(String(articleId ?? ""));
+    if (!article) {
+      return { error: "That story is no longer on the newsletter." };
+    }
+
+    const names = await store().setLike(
+      article.id,
+      session.name,
+      liked === true,
+    );
+    return { names };
+  } catch (cause) {
+    return {
+      error:
+        cause instanceof Error
+          ? cause.message
+          : "Your like did not save. Please try again.",
+    };
+  }
+}

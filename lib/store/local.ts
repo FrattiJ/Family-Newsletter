@@ -1,6 +1,12 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Article, NewArticle, Store, StoredPhoto } from "./types";
+import type {
+  Article,
+  LikesByArticle,
+  NewArticle,
+  Store,
+  StoredPhoto,
+} from "./types";
 import { contentTypeFor, extensionFor } from "./types";
 
 /**
@@ -11,11 +17,23 @@ import { contentTypeFor, extensionFor } from "./types";
  */
 const DATA_DIR = path.join(process.cwd(), ".data");
 const ARTICLES_FILE = path.join(DATA_DIR, "articles.json");
+const LIKES_FILE = path.join(DATA_DIR, "likes.json");
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 
 async function readArticles(): Promise<Article[]> {
   try {
     return JSON.parse(await readFile(ARTICLES_FILE, "utf8")) as Article[];
+  } catch {
+    return [];
+  }
+}
+
+/** One row per person per story, kept in the order the likes happened. */
+type LikeRow = { articleId: string; name: string; createdAt: string };
+
+async function readLikes(): Promise<LikeRow[]> {
+  try {
+    return JSON.parse(await readFile(LIKES_FILE, "utf8")) as LikeRow[];
   } catch {
     return [];
   }
@@ -51,6 +69,34 @@ export const localStore: Store = {
     articles.push(article);
     await writeFile(ARTICLES_FILE, JSON.stringify(articles, null, 2), "utf8");
     return article;
+  },
+
+  async listLikes() {
+    const likes = await readLikes();
+    const byArticle: LikesByArticle = {};
+    for (const like of likes) {
+      (byArticle[like.articleId] ??= []).push(like.name);
+    }
+    return byArticle;
+  },
+
+  async setLike(articleId: string, name: string, liked: boolean) {
+    await mkdir(DATA_DIR, { recursive: true });
+    const likes = await readLikes();
+    // Drop any like this person already has on the story, then put it back
+    // only if they are liking it. Nobody can like the same story twice.
+    const others = likes.filter(
+      (like) => !(like.articleId === articleId && like.name === name),
+    );
+    if (liked) {
+      others.push({ articleId, name, createdAt: new Date().toISOString() });
+    }
+    await writeFile(LIKES_FILE, JSON.stringify(others, null, 2), "utf8");
+
+    return others
+      .filter((like) => like.articleId === articleId)
+      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
+      .map((like) => like.name);
   },
 
   async putPhoto(id: string, bytes: Buffer, contentType: string) {

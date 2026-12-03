@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { Masthead } from "@/components/Masthead";
 import { RemoveStory } from "@/components/RemoveStory";
+import { StoryLikes } from "@/components/StoryLikes";
 import { isOwner } from "@/lib/config";
 import { getSession } from "@/lib/session";
 import { formatLongDate, formatMonthHeading, monthKey } from "@/lib/dates";
-import { store, type Article } from "@/lib/store";
+import { store, type Article, type LikesByArticle } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewsletterPage() {
-  const articles = await store().listArticles();
+  // Both reads are independent, so let them run together.
+  const [articles, likes] = await Promise.all([
+    store().listArticles(),
+    store().listLikes(),
+  ]);
   const [lead, ...rest] = articles;
 
   // Only the person a story is signed by can take it down, plus any owner.
@@ -34,9 +39,19 @@ export default async function NewsletterPage() {
         <EmptyState />
       ) : (
         <>
-          <LeadStory article={lead} canRemove={canRemove(lead)} />
+          <LeadStory
+            article={lead}
+            canRemove={canRemove(lead)}
+            likes={likes}
+            viewer={viewer}
+          />
           {rest.length > 0 ? (
-            <Archive articles={rest} canRemove={canRemove} />
+            <Archive
+              articles={rest}
+              canRemove={canRemove}
+              likes={likes}
+              viewer={viewer}
+            />
           ) : null}
         </>
       )}
@@ -123,9 +138,13 @@ function Paragraphs({ body }: { body: string }) {
 function LeadStory({
   article,
   canRemove,
+  likes,
+  viewer,
 }: {
   article: Article;
   canRemove: boolean;
+  likes: LikesByArticle;
+  viewer: string;
 }) {
   return (
     <article>
@@ -149,6 +168,13 @@ function LeadStory({
         <Paragraphs body={article.body} />
       </div>
 
+      <StoryLikes
+        articleId={article.id}
+        title={article.title}
+        likedBy={likes[article.id] ?? []}
+        viewer={viewer}
+      />
+
       {canRemove ? <RemoveStory id={article.id} title={article.title} /> : null}
     </article>
   );
@@ -157,9 +183,13 @@ function LeadStory({
 function Archive({
   articles,
   canRemove,
+  likes,
+  viewer,
 }: {
   articles: Article[];
   canRemove: (article: Article) => boolean;
+  likes: LikesByArticle;
+  viewer: string;
 }) {
   // Articles arrive newest first, so walking them in order keeps months in order.
   const months: { key: string; label: string; articles: Article[] }[] = [];
@@ -207,6 +237,13 @@ function Archive({
                 <div className="article-body text-[0.98rem]">
                   <Paragraphs body={article.body} />
                 </div>
+
+                <StoryLikes
+                  articleId={article.id}
+                  title={article.title}
+                  likedBy={likes[article.id] ?? []}
+                  viewer={viewer}
+                />
 
                 {canRemove(article) ? (
                   <RemoveStory id={article.id} title={article.title} />

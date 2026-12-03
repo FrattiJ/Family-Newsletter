@@ -3,10 +3,11 @@
 A small private website where anyone in the family can post news. Each story
 is saved to a newspaper-style page and emailed out to everybody at once.
 
-Two things to do on the site, and nothing else to learn:
+A few things to do on the site, and nothing else to learn:
 
 - **Write a Story** — a headline, a date, a photo and the write-up.
 - **The Newsletter** — every story, newest first, grouped by month.
+- **Like a story** — one tap, so the person who wrote it knows you read it.
 
 Only people who know the family password can get in, and only the addresses
 on the family list ever receive an email.
@@ -88,6 +89,27 @@ the problem.
 
 To start fresh on a new computer, copy `family.example.json` to `family.json`
 and fill it in.
+
+---
+
+## Liking a story
+
+Under every story there is a **Like this story** button. One tap, and your
+name goes underneath it: *Grandma and Uncle Pete liked this.*
+
+The names are the whole point. A story that says "3 likes" tells the person
+who wrote it almost nothing; a story that says "Grandma liked this" tells
+them Grandma read it. Tapping again takes your like back off.
+
+There is deliberately **no way to leave a comment**. A like says "I saw this,
+and I liked it", and anything more than that is worth a phone call.
+
+Likes are stored the same way stories are: in `.data/likes.json` on your own
+computer, and in Supabase once the site is live. If your Supabase project was
+set up before this feature existed, open **SQL Editor → New query**, paste in
+the whole of [`supabase/schema.sql`](supabase/schema.sql) and run it again.
+It is safe to re-run: it only adds what is missing and leaves your stories
+alone.
 
 ---
 
@@ -224,6 +246,6 @@ and redeploy — everyone will simply be asked for the new one.
 | `app/(family)/write` | The story composer |
 | `app/actions` | Login and publishing, which run on the server |
 | `lib/email.ts` | The email design and sending (any SMTP service) |
-| `lib/store/` | Where stories go: `.data` locally, Supabase when deployed |
+| `lib/store/` | Where stories and likes go: `.data` locally, Supabase when deployed |
 | `proxy.ts` | The gate that keeps everything behind the password |
-| `supabase/schema.sql` | Run once when setting up Supabase |
+| `supabase/schema.sql` | Run when setting up Supabase, and again after an update adds a table |

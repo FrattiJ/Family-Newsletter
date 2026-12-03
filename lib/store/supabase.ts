@@ -1,6 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { env } from "../config";
-import type { Article, NewArticle, Store, StoredPhoto } from "./types";
+import type {
+  Article,
+  LikesByArticle,
+  NewArticle,
+  Store,
+  StoredPhoto,
+} from "./types";
 import { extensionFor } from "./types";
 
 const PHOTO_BUCKET = "article-photos";
@@ -14,6 +20,11 @@ type ArticleRow = {
   photo_ids: string[] | null;
   created_at: string;
   deleted_at: string | null;
+};
+
+type LikeRow = {
+  article_id: string;
+  member_name: string;
 };
 
 function client() {
@@ -99,6 +110,59 @@ export const supabaseStore: Store = {
 
     if (error) throw new Error(`Could not save the story: ${error.message}`);
     return toArticle(data as ArticleRow);
+  },
+
+  async listLikes() {
+    // A family's worth of likes is a small table, so one read covers the
+    // whole newsletter rather than a query per story.
+    const { data, error } = await client()
+      .from("article_likes")
+      .select("article_id, member_name")
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Could not load who liked the stories: ${error.message}`);
+    }
+
+    const byArticle: LikesByArticle = {};
+    for (const row of data as LikeRow[]) {
+      (byArticle[row.article_id] ??= []).push(row.member_name);
+    }
+    return byArticle;
+  },
+
+  async setLike(articleId: string, name: string, liked: boolean) {
+    const supabase = client();
+
+    if (liked) {
+      // The name and story together are the primary key, so liking twice
+      // is simply ignored instead of failing.
+      const { error } = await supabase
+        .from("article_likes")
+        .upsert(
+          { article_id: articleId, member_name: name },
+          { onConflict: "article_id,member_name", ignoreDuplicates: true },
+        );
+      if (error) throw new Error(`Could not save your like: ${error.message}`);
+    } else {
+      const { error } = await supabase
+        .from("article_likes")
+        .delete()
+        .eq("article_id", articleId)
+        .eq("member_name", name);
+      if (error) throw new Error(`Could not take your like off: ${error.message}`);
+    }
+
+    const { data, error } = await supabase
+      .from("article_likes")
+      .select("member_name")
+      .eq("article_id", articleId)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Could not load who liked the story: ${error.message}`);
+    }
+    return (data as { member_name: string }[]).map((row) => row.member_name);
   },
 
   async putPhoto(id: string, bytes: Buffer, contentType: string) {

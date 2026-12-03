@@ -91,12 +91,15 @@ function emailHtml(article: Article): string {
           ${body}
         </td></tr>
 
-        <tr><td style="padding:14px 32px 34px;text-align:center;">
+        <tr><td style="padding:14px 32px 30px;text-align:center;">
           <a href="${env.siteUrl}/newsletter"
              style="display:inline-block;background:#1f1d1a;color:#fbf9f4;font-family:Georgia,serif;font-size:15px;
                     text-decoration:none;padding:14px 26px;letter-spacing:0.5px;">
             Read the whole newsletter
           </a>
+          <div style="margin-top:16px;font-family:Georgia,serif;font-size:13px;line-height:1.6;color:#8a8273;">
+            Tap the heart under the story to let ${escapeHtml(article.authorName)} know you read it.
+          </div>
         </td></tr>
 
         <tr><td style="padding:16px 32px 24px;border-top:1px solid #e0dacb;text-align:center;
@@ -124,6 +127,7 @@ function emailText(article: Article): string {
     ...paragraphsOf(article.body),
     "",
     `Read the whole newsletter: ${env.siteUrl}/newsletter`,
+    `Tap the heart under the story to let ${article.authorName} know you read it.`,
   ].join("\n");
 }
 

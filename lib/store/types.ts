@@ -18,6 +18,12 @@ export type Article = {
 
 export type NewArticle = Omit<Article, "id" | "createdAt" | "deletedAt">;
 
+/**
+ * Who has liked each story: story id to family names, oldest like first.
+ * A name is the identity here, the same way a story is signed with one.
+ */
+export type LikesByArticle = Record<string, string[]>;
+
 export type StoredPhoto = {
   bytes: Buffer;
   contentType: string;
@@ -29,6 +35,15 @@ export type Store = {
   createArticle(input: NewArticle): Promise<Article>;
   /** Marks a story as taken down. The row is kept so it can be restored. */
   deleteArticle(id: string): Promise<void>;
+  /** Who has liked every story on the newsletter, in one read. */
+  listLikes(): Promise<LikesByArticle>;
+  /**
+   * Adds or removes one person's like. Returns who likes that story
+   * afterwards, so the page can show the real list rather than a guess.
+   * Setting a like that is already there changes nothing, which keeps a
+   * double tap harmless.
+   */
+  setLike(articleId: string, name: string, liked: boolean): Promise<string[]>;
   putPhoto(id: string, bytes: Buffer, contentType: string): Promise<void>;
   getPhoto(id: string): Promise<StoredPhoto | null>;
 };

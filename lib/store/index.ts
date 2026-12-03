@@ -3,7 +3,12 @@ import { localStore } from "./local";
 import { supabaseStore } from "./supabase";
 import type { Store } from "./types";
 
-export type { Article, NewArticle, StoredPhoto } from "./types";
+export type {
+  Article,
+  LikesByArticle,
+  NewArticle,
+  StoredPhoto,
+} from "./types";
 
 /**
  * Picks where articles and photos live. Supabase when its keys are set,
