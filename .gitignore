@@ -153,3 +153,6 @@ vite.config.ts.timestamp-*
 
 # The real family list (names and email addresses). See README.md.
 family.json
+
+# jury review screenshots and audits (Claude skill working folder)
+.jury/
